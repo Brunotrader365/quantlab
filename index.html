@@ -5,629 +5,253 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>QuantLab — Monitor de Portfólio</title>
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Inter:wght@400;500;600&display=swap');
-
-  :root {
-    --bg:      #0D1117;
-    --bg2:     #161B22;
-    --bg3:     #1C2128;
-    --borda:   #30363D;
-    --verde:   #3FB950;
-    --vclaro:  #56D364;
-    --verm:    #F85149;
-    --amar:    #D29922;
-    --azul:    #58A6FF;
-    --azul2:   #1F6FEB;
-    --texto:   #E6EDF3;
-    --texto2:  #8B949E;
-  }
-
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-
-  body {
-    background: var(--bg);
-    color: var(--texto);
-    font-family: 'Inter', sans-serif;
-    min-height: 100vh;
-  }
-
-  /* HEADER */
-  header {
-    background: var(--bg2);
-    border-bottom: 1px solid var(--borda);
-    padding: 14px 20px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    position: sticky;
-    top: 0;
-    z-index: 100;
-  }
-
-  .logo {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 16px;
-    font-weight: 700;
-    color: var(--azul);
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .logo span { color: var(--texto2); font-weight: 400; font-size: 13px; }
-
-  .header-right {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-
-  #status-dot {
-    width: 8px; height: 8px;
-    border-radius: 50%;
-    background: var(--amar);
-    animation: pulse 2s infinite;
-  }
-
-  #status-dot.online { background: var(--verde); }
-  #status-dot.offline { background: var(--verm); animation: none; }
-
-  @keyframes pulse {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.4; }
-  }
-
-  #ultima-atualizacao {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 11px;
-    color: var(--texto2);
-  }
-
-  .btn-refresh {
-    background: var(--azul2);
-    color: white;
-    border: none;
-    padding: 6px 14px;
-    border-radius: 6px;
-    font-size: 12px;
-    cursor: pointer;
-    font-family: 'JetBrains Mono', monospace;
-  }
-
-  .btn-refresh:hover { opacity: 0.85; }
-
-  /* MAIN */
-  main { padding: 16px; max-width: 900px; margin: 0 auto; }
-
-  /* CARD PORTFÓLIO TOTAL */
-  .card-portfolio {
-    background: var(--bg2);
-    border: 1px solid var(--borda);
-    border-radius: 10px;
-    padding: 16px;
-    margin-bottom: 14px;
-  }
-
-  .card-titulo {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 10px;
-    color: var(--texto2);
-    letter-spacing: 1px;
-    margin-bottom: 12px;
-    text-transform: uppercase;
-  }
-
-  .portfolio-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 12px;
-    margin-bottom: 14px;
-  }
-
-  .metric-box {
-    background: var(--bg3);
-    border-radius: 8px;
-    padding: 10px 12px;
-  }
-
-  .metric-label {
-    font-size: 10px;
-    color: var(--texto2);
-    margin-bottom: 4px;
-    font-family: 'JetBrains Mono', monospace;
-  }
-
-  .metric-value {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 18px;
-    font-weight: 700;
-    color: var(--texto);
-  }
-
-  .metric-value.positivo { color: var(--verde); }
-  .metric-value.negativo { color: var(--verm); }
-  .metric-value.neutro   { color: var(--amar); }
-
-  .metric-sub {
-    font-size: 10px;
-    color: var(--texto2);
-    margin-top: 2px;
-    font-family: 'JetBrains Mono', monospace;
-  }
-
-  /* BARRA DE META */
-  .barra-container {
-    margin-top: 10px;
-  }
-
-  .barra-label {
-    display: flex;
-    justify-content: space-between;
-    font-size: 11px;
-    color: var(--texto2);
-    margin-bottom: 5px;
-    font-family: 'JetBrains Mono', monospace;
-  }
-
-  .barra-bg {
-    background: var(--bg3);
-    border-radius: 4px;
-    height: 8px;
-    overflow: hidden;
-  }
-
-  .barra-fill {
-    height: 100%;
-    border-radius: 4px;
-    transition: width 0.5s ease;
-    background: var(--azul);
-  }
-
-  .barra-fill.verde  { background: var(--verde); }
-  .barra-fill.amar   { background: var(--amar); }
-  .barra-fill.verm   { background: var(--verm); }
-
-  /* CORRELAÇÃO */
-  .correlacao-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 5px 10px;
-    border-radius: 6px;
-    font-size: 11px;
-    font-family: 'JetBrains Mono', monospace;
-    margin-top: 10px;
-  }
-
-  .corr-baixa { background: #1a3a20; color: var(--verde); border: 1px solid var(--verde); }
-  .corr-media { background: #3a2f0a; color: var(--amar); border: 1px solid var(--amar); }
-  .corr-alta  { background: #3a1010; color: var(--verm); border: 1px solid var(--verm); }
-
-  /* CARD ESTRATÉGIA */
-  .card-estrategia {
-    background: var(--bg2);
-    border: 1px solid var(--borda);
-    border-radius: 10px;
-    margin-bottom: 14px;
-    overflow: hidden;
-  }
-
-  .card-estrategia.alerta {
-    border-color: var(--verm);
-  }
-
-  .card-est-header {
-    background: var(--bg3);
-    padding: 10px 16px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    border-bottom: 1px solid var(--borda);
-  }
-
-  .card-est-nome {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--azul);
-  }
-
-  .badge-alerta {
-    background: var(--verm);
-    color: white;
-    padding: 2px 8px;
-    border-radius: 4px;
-    font-size: 10px;
-    font-family: 'JetBrains Mono', monospace;
-    animation: blink 1s infinite;
-  }
-
-  @keyframes blink {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.5; }
-  }
-
-  .card-est-body { padding: 14px 16px; }
-
-  .est-grid-top {
-    display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
-    gap: 10px;
-    margin-bottom: 12px;
-  }
-
-  .est-grid-mid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-    margin-bottom: 12px;
-  }
-
-  .est-grid-bot {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 8px;
-    margin-bottom: 12px;
-  }
-
-  .mini-metric {
-    background: var(--bg3);
-    border-radius: 6px;
-    padding: 8px 10px;
-  }
-
-  .mini-metric .metric-value { font-size: 14px; }
-
-  /* DRAWDOWN BAR */
-  .dd-section { margin-bottom: 12px; }
-
-  .dd-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 5px;
-  }
-
-  .dd-valor {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 12px;
-  }
-
-  .dd-pct {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 11px;
-    color: var(--texto2);
-  }
-
-  /* DIAS */
-  .dias-row {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-    margin-bottom: 10px;
-  }
-
-  .dia-chip {
-    padding: 3px 10px;
-    border-radius: 20px;
-    font-size: 11px;
-    font-family: 'JetBrains Mono', monospace;
-  }
-
-  .chip-pos { background: #1a3a20; color: var(--verde); }
-  .chip-neg { background: #3a1010; color: var(--verm); }
-  .chip-neu { background: var(--bg3); color: var(--texto2); }
-  .chip-warn { background: #3a2f0a; color: var(--amar); }
-
-  /* LOADING */
-  #loading {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    height: 60vh;
-    gap: 16px;
-  }
-
-  .spinner {
-    width: 36px; height: 36px;
-    border: 3px solid var(--borda);
-    border-top-color: var(--azul);
-    border-radius: 50%;
-    animation: spin 0.8s linear infinite;
-  }
-
-  @keyframes spin { to { transform: rotate(360deg); } }
-
-  #loading p {
-    font-family: 'JetBrains Mono', monospace;
-    color: var(--texto2);
-    font-size: 13px;
-  }
-
-  #conteudo { display: none; }
-
-  /* FOOTER */
-  footer {
-    text-align: center;
-    padding: 20px;
-    color: var(--texto2);
-    font-size: 11px;
-    font-family: 'JetBrains Mono', monospace;
-    border-top: 1px solid var(--borda);
-    margin-top: 20px;
-  }
-
-  /* MOBILE */
-  @media (max-width: 600px) {
-    .portfolio-grid { grid-template-columns: 1fr 1fr; }
-    .est-grid-top   { grid-template-columns: 1fr 1fr; }
-    .est-grid-bot   { grid-template-columns: 1fr 1fr; }
-  }
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Inter:wght@300;400;500;600;700&display=swap');
+:root{--bg:#0D1117;--bg2:#161B22;--bg3:#1C2128;--bg4:#21262D;--borda:#30363D;--verde:#3FB950;--vesc:#1a3a20;--verm:#F85149;--resc:#3a1010;--amar:#D29922;--aesc:#3a2f0a;--azul:#58A6FF;--azul2:#1F6FEB;--azul3:#0D1F3C;--roxo:#BC8CFF;--roxo2:#2D1F4E;--texto:#E6EDF3;--texto2:#8B949E;--texto3:#656D76}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--texto);font-family:'Inter',sans-serif;min-height:100vh;font-size:14px}
+header{background:var(--bg2);border-bottom:1px solid var(--borda);padding:0 16px;height:52px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+.logo{display:flex;align-items:center;gap:10px}
+.logo-icon{width:28px;height:28px;background:var(--azul2);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:white;font-family:'JetBrains Mono',monospace}
+.logo-text{font-size:15px;font-weight:700;color:var(--azul);font-family:'JetBrains Mono',monospace}
+.logo-sub{font-size:11px;color:var(--texto2)}
+.hright{display:flex;align-items:center;gap:10px}
+.spill{display:flex;align-items:center;gap:6px;background:var(--bg3);border:1px solid var(--borda);padding:4px 10px;border-radius:20px;font-family:'JetBrains Mono',monospace;font-size:11px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--amar);animation:pulse 2s infinite}
+.dot.on{background:var(--verde)}.dot.off{background:var(--verm);animation:none}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.btn{background:var(--azul2);color:white;border:none;padding:6px 14px;border-radius:6px;font-size:12px;cursor:pointer;font-family:'JetBrains Mono',monospace;transition:opacity .2s}
+.btn:hover{opacity:.85}
+.tabs{background:var(--bg2);border-bottom:1px solid var(--borda);padding:0 16px;display:flex;gap:4px}
+.tab{padding:10px 16px;font-size:12px;font-weight:500;color:var(--texto2);cursor:pointer;border-bottom:2px solid transparent;transition:all .2s}
+.tab:hover{color:var(--texto)}.tab.active{color:var(--azul);border-bottom-color:var(--azul)}
+main{padding:16px;max-width:960px;margin:0 auto}
+.tc{display:none}.tc.active{display:block}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.g2{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:14px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.card{background:var(--bg2);border:1px solid var(--borda);border-radius:10px;overflow:hidden;margin-bottom:14px}
+.ch{background:var(--bg3);padding:10px 14px;border-bottom:1px solid var(--borda);display:flex;align-items:center;justify-content:space-between}
+.ct{font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:600;color:var(--texto2);letter-spacing:1px;text-transform:uppercase}
+.cb{padding:14px}
+.ml{font-size:10px;color:var(--texto2);margin-bottom:3px;font-family:'JetBrains Mono',monospace}
+.mv{font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:700}
+.mv.sm{font-size:15px}.mv.xs{font-size:13px}
+.ms{font-size:11px;color:var(--texto2);margin-top:2px}
+.pos{color:var(--verde)}.neg{color:var(--verm)}.neu{color:var(--amar)}.azc{color:var(--azul)}
+.bw{margin-top:8px}
+.bi{display:flex;justify-content:space-between;font-size:10px;color:var(--texto2);margin-bottom:4px;font-family:'JetBrains Mono',monospace}
+.bb{background:var(--bg3);border-radius:4px;height:7px;overflow:hidden}
+.bf{height:100%;border-radius:4px;transition:width .6s}
+.fv{background:var(--verde)}.fa{background:var(--azul)}.fy{background:var(--amar)}.fr{background:var(--verm)}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:20px;font-size:11px;font-family:'JetBrains Mono',monospace;font-weight:600}
+.bv{background:var(--vesc);color:var(--verde);border:1px solid var(--verde)}
+.br{background:var(--resc);color:var(--verm);border:1px solid var(--verm)}
+.by{background:var(--aesc);color:var(--amar);border:1px solid var(--amar)}
+.ba{background:var(--azul3);color:var(--azul);border:1px solid var(--azul)}
+.bp{background:var(--roxo2);color:var(--roxo);border:1px solid var(--roxo)}
+.abt{background:var(--verm);color:white;padding:2px 8px;border-radius:4px;font-size:10px;font-family:'JetBrains Mono',monospace;animation:blink 1.2s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.4}}
+.ec{background:var(--bg2);border:1px solid var(--borda);border-radius:10px;margin-bottom:12px;overflow:hidden}
+.ec.al{border-color:var(--verm)}
+.eh{background:var(--bg3);padding:10px 14px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--borda)}
+.en{font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700;color:var(--azul)}
+.eb{padding:14px}
+.et{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.em{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.mc{background:var(--bg3);border-radius:8px;padding:8px 10px}
+.dr{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.cm{width:100%;border-collapse:collapse;font-family:'JetBrains Mono',monospace;font-size:11px}
+.cm th,.cm td{padding:6px 10px;text-align:center;border:1px solid var(--borda)}
+.cm th{background:var(--bg3);color:var(--texto2);font-size:10px}
+.ca{background:var(--resc);color:var(--verm)}.cb2{background:var(--aesc);color:var(--amar)}.cc{background:var(--vesc);color:var(--verde)}.cs{background:var(--bg3);color:var(--texto3)}
+.rr{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--borda)}
+.rr:last-child{border-bottom:none}
+.rp{width:24px;height:24px;border-radius:50%;background:var(--bg3);display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;flex-shrink:0}
+.r1{background:#3a3000;color:#FFD700}.r2{background:#2a2a2a;color:#C0C0C0}.r3{background:#2a1500;color:#CD7F32}
+.ri{flex:1}.rn{font-size:12px;font-weight:600}.rs{font-size:10px;color:var(--texto2)}
+.rv{font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700}
+#loading{display:flex;flex-direction:column;align-items:center;justify-content:center;height:60vh;gap:14px}
+.spin{width:36px;height:36px;border:3px solid var(--borda);border-top-color:var(--azul);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+footer{text-align:center;padding:20px 16px;color:var(--texto3);font-size:11px;font-family:'JetBrains Mono',monospace;border-top:1px solid var(--borda);margin-top:20px}
+@media(max-width:600px){.g3,.g4{grid-template-columns:1fr 1fr}.et,.em{grid-template-columns:1fr 1fr}.logo-sub{display:none}}
 </style>
 </head>
 <body>
-
 <header>
   <div class="logo">
-    ⬡ QuantLab <span>Monitor de Portfólio</span>
+    <div class="logo-icon">Q</div>
+    <div><div class="logo-text">QuantLab</div><div class="logo-sub">Monitor de Portfólio — Bruno</div></div>
   </div>
-  <div class="header-right">
-    <div id="status-dot"></div>
-    <span id="ultima-atualizacao">Conectando...</span>
-    <button class="btn-refresh" onclick="carregarDados()">⟳ Atualizar</button>
+  <div class="hright">
+    <div class="spill"><div class="dot" id="dot"></div><span id="ultima" style="color:var(--texto2)">—</span></div>
+    <button class="btn" onclick="load()">⟳ Atualizar</button>
   </div>
 </header>
 
-<main>
-  <div id="loading">
-    <div class="spinner"></div>
-    <p>Carregando dados do MT5...</p>
-  </div>
+<div class="tabs">
+  <div class="tab active" onclick="tab('portfolio',this)">📊 Portfólio</div>
+  <div class="tab" onclick="tab('estrategias',this)">🤖 Estratégias</div>
+  <div class="tab" onclick="tab('correlacao',this)">🔗 Correlação</div>
+  <div class="tab" onclick="tab('ranking',this)">🏆 Ranking</div>
+</div>
 
-  <div id="conteudo"></div>
+<main>
+<div id="loading"><div class="spin"></div><p>Conectando ao MT5...</p></div>
+
+<div class="tc active" id="tab-portfolio">
+  <div class="g3" id="p-main"></div>
+  <div class="g4" id="p-per"></div>
+  <div id="p-meta"></div>
+  <div class="card"><div class="ch"><span class="ct">Estratégias Ativas</span><span id="p-count" style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--texto2)"></span></div><div class="cb" id="p-list"></div></div>
+</div>
+
+<div class="tc" id="tab-estrategias"><div id="e-cards"></div></div>
+
+<div class="tc" id="tab-correlacao">
+  <div class="card"><div class="ch"><span class="ct">Matriz de Correlação</span><span style="font-size:11px;color:var(--texto2)">Baseada em dias +/-</span></div><div class="cb"><div id="c-matrix" style="overflow-x:auto"></div><div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><span class="badge bv">Baixa — Diversificado</span><span class="badge by">Média — Aceitável</span><span class="badge br">Alta — Risco duplo</span></div></div></div>
+  <div class="card"><div class="ch"><span class="ct">Análise de Risco</span></div><div class="cb" id="c-analise"></div></div>
+</div>
+
+<div class="tc" id="tab-ranking">
+  <div class="g2">
+    <div class="card"><div class="ch"><span class="ct">🏆 Melhor Acumulado</span></div><div class="cb" id="r-acum"></div></div>
+    <div class="card"><div class="ch"><span class="ct">📈 Melhor Mês</span></div><div class="cb" id="r-mes"></div></div>
+  </div>
+  <div class="g2">
+    <div class="card"><div class="ch"><span class="ct">🎯 Maior Taxa de Acerto</span></div><div class="cb" id="r-ac"></div></div>
+    <div class="card"><div class="ch"><span class="ct">🛡 Menor Drawdown</span></div><div class="cb" id="r-dd"></div></div>
+  </div>
+  <div class="card"><div class="ch"><span class="ct">⚠ Em Alerta</span></div><div class="cb" id="r-al"></div></div>
+</div>
 </main>
 
-<footer>
-  QuantLab © 2026 — Bruno | Maxima Gestão Contábil | Atualização automática a cada 60s
-</footer>
+<footer>QuantLab © 2026 — Bruno | Maxima Gestão Contábil | Auto-atualização 60s</footer>
 
 <script>
-// ─────────────────────────────────────────
-// CONFIGURAÇÃO
-// ─────────────────────────────────────────
-const JSONBIN_ID  = "69d2e11b856a682189018791";
-const API_KEY     = "$2a$10$1C.LKtA9N2mRxwewhxlAxOsgI8jA2bV6p1aXdjMlKcSSyseV4FLoi";
-const JSONBIN_URL = `https://api.jsonbin.io/v3/b/${JSONBIN_ID}/latest`;
-const INTERVALO   = 60000; // 60 segundos
+const BIN="69d2e11b856a682189018791";
+const KEY="$2a$10$1C.LKtA9N2mRxwewhxlAxOsgI8jA2bV6p1aXdjMlKcSSyseV4FLoi";
+const URL=`https://api.jsonbin.io/v3/b/${BIN}/latest`;
 
-// ─────────────────────────────────────────
-// CARREGA DADOS
-// ─────────────────────────────────────────
-async function carregarDados() {
-  try {
-    const resp = await fetch(JSONBIN_URL, {
-      headers: { 'X-Master-Key': API_KEY }
-    });
+function tab(n,el){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tc').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('tab-'+n).classList.add('active');
+}
 
-    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-
-    const json = await resp.json();
-    const dados = json.record;
-
-    document.getElementById('loading').style.display = 'none';
-    document.getElementById('conteudo').style.display = 'block';
-
-    const dot = document.getElementById('status-dot');
-    dot.className = 'online';
-
-    const agora = new Date();
-    document.getElementById('ultima-atualizacao').textContent =
-      `Atualizado: ${agora.toLocaleTimeString('pt-BR')}`;
-
-    renderizar(dados);
-
-  } catch(e) {
-    console.error(e);
-    const dot = document.getElementById('status-dot');
-    dot.className = 'offline';
-    document.getElementById('ultima-atualizacao').textContent = 'Sem dados';
-    document.getElementById('loading').innerHTML =
-      `<p style="color:var(--verm)">⚠ Erro ao carregar dados</p>
-       <p style="color:var(--texto2);font-size:11px">MT5 pode estar offline</p>`;
+async function load(){
+  try{
+    const r=await fetch(URL,{headers:{'X-Master-Key':KEY}});
+    if(!r.ok) throw 0;
+    const d=(await r.json()).record;
+    document.getElementById('loading').style.display='none';
+    document.querySelectorAll('.tc').forEach(t=>{if(t.classList.contains('active'))t.style.display='block'});
+    document.getElementById('dot').className='dot on';
+    document.getElementById('ultima').textContent=new Date().toLocaleTimeString('pt-BR');
+    render(d);
+  }catch{
+    document.getElementById('dot').className='dot off';
+    document.getElementById('ultima').textContent='Offline';
+    document.getElementById('loading').innerHTML='<p style="color:var(--verm)">⚠ MT5 offline</p><p style="color:var(--texto2);font-size:11px">Verifique o EA no MT5</p>';
   }
 }
 
-// ─────────────────────────────────────────
-// RENDERIZA PAINEL
-// ─────────────────────────────────────────
-function renderizar(dados) {
-  const c = document.getElementById('conteudo');
-  c.innerHTML = '';
+function render(d){
+  const E=d.estrategias||[];
+  const P=d.portfolio||{};
+  rPort(P,E,d);
+  rEst(E);
+  rCorr(E);
+  rRank(E);
+}
 
-  const estrategias = dados.estrategias || [];
-  const portfolio   = dados.portfolio   || {};
+function rPort(P,E,d){
+  const nAl=E.filter(e=>e.alerta_dd||e.alerta_dias_neg).length;
+  set('p-main',`
+    <div class="card"><div class="cb"><div class="ml">RESULTADO ACUMULADO</div><div class="mv ${vc(P.lucro_total)}">${fR(P.lucro_total)}</div><div class="ms">Portfólio completo</div></div></div>
+    <div class="card"><div class="cb"><div class="ml">DRAWDOWN TOTAL</div><div class="mv ${P.drawdown_total>1000?'neg':'neu'}">${fR(P.drawdown_total)}</div><div class="ms">Soma dos drawdowns ativos</div></div></div>
+    <div class="card"><div class="cb"><div class="ml">ESTRATÉGIAS</div><div class="mv">${E.length}</div><div class="ms" style="color:${nAl>0?'var(--verm)':'var(--verde)'}">${nAl} em alerta</div></div></div>
+  `);
+  set('p-per',`
+    <div class="card"><div class="cb"><div class="ml">HOJE</div><div class="mv sm ${vc(P.lucro_hoje)}">${fR(P.lucro_hoje)}</div></div></div>
+    <div class="card"><div class="cb"><div class="ml">SEMANA</div><div class="mv sm ${vc(P.lucro_semana)}">${fR(P.lucro_semana)}</div></div></div>
+    <div class="card"><div class="cb"><div class="ml">MÊS</div><div class="mv sm ${vc(P.lucro_mes)}">${fR(P.lucro_mes)}</div></div></div>
+    <div class="card"><div class="cb"><div class="ml">ATUALIZADO</div><div class="mv sm azc" style="font-size:11px">${d.atualizado||'—'}</div></div></div>
+  `);
+  const p=Math.min(P.pct_meta_mensal||0,100);
+  const cf=p>=100?'fv':p>=50?'fa':'fy';
+  set('p-meta',`<div class="card"><div class="ch"><span class="ct">Meta Mensal</span><span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--${p>=100?'verde':p>=50?'azul':'amar'})">${fP(P.pct_meta_mensal)}</span></div><div class="cb"><div class="bw"><div class="bi"><span>${fR(P.lucro_mes)} alcançado</span><span>Meta: R$ 800,00</span></div><div class="bb"><div class="bf ${cf}" style="width:${p}%"></div></div></div></div></div>`);
+  set('p-count',`${E.length} estratégia${E.length!==1?'s':''}`);
+  set('p-list',E.map(e=>`<div class="rr"><div style="width:8px;height:8px;border-radius:50%;background:${e.alerta_dd||e.alerta_dias_neg?'var(--verm)':e.lucro_total>=0?'var(--verde)':'var(--amar)'}"></div><div class="ri"><div class="rn">Magic ${e.magic} · ${e.nome}</div><div class="rs">${e.total_trades} trades · ${fP(e.taxa_acerto)} acerto · DD: ${fR(e.drawdown_atual)}</div></div><div class="rv ${vc(e.lucro_total)}">${fR(e.lucro_total)}</div></div>`).join(''));
+}
 
-  // ── PORTFÓLIO TOTAL ──
-  c.innerHTML += `
-    <div class="card-portfolio">
-      <div class="card-titulo">⬡ Portfólio Total</div>
-      <div class="portfolio-grid">
-        <div class="metric-box">
-          <div class="metric-label">RESULTADO ACUM.</div>
-          <div class="metric-value ${valorCor(portfolio.lucro_total)}">
-            ${formatR(portfolio.lucro_total)}
-          </div>
-          <div class="metric-sub">Hoje: ${formatR(portfolio.lucro_hoje)}</div>
+function rEst(E){
+  set('e-cards',E.map(e=>{
+    const al=e.alerta_dd||e.alerta_dias_neg;
+    const p=Math.min(e.pct_drawdown||0,100);
+    const cd=p>70?'fr':p>40?'fy':'fv';
+    return `<div class="ec ${al?'al':''}">
+      <div class="eh"><div class="en">#${e.magic} · ${e.nome}</div><div style="display:flex;align-items:center;gap:8px">${al?'<span class="abt">⚠ ALERTA</span>':''}<span class="badge ${e.lucro_total>=0?'bv':'br'}">${fR(e.lucro_total)}</span></div></div>
+      <div class="eb">
+        <div class="et">
+          <div class="mc"><div class="ml">RESULTADO ACUM.</div><div class="mv sm ${vc(e.lucro_total)}">${fR(e.lucro_total)}</div><div class="ms">Hoje: <span class="${vc(e.lucro_hoje)}">${fR(e.lucro_hoje)}</span></div></div>
+          <div class="mc"><div class="ml">MÊS ATUAL</div><div class="mv sm ${vc(e.lucro_mes)}">${fR(e.lucro_mes)}</div><div class="ms">Semana: <span class="${vc(e.lucro_semana)}">${fR(e.lucro_semana)}</span></div></div>
+          <div class="mc"><div class="ml">MÉDIA DIÁRIA</div><div class="mv sm ${vc(e.media_diaria)}">${fR(e.media_diaria)}</div><div class="ms">Expect/trade: <span class="${vc(e.expectativa)}">${fR(e.expectativa)}</span></div></div>
         </div>
-        <div class="metric-box">
-          <div class="metric-label">MÊS ATUAL</div>
-          <div class="metric-value ${valorCor(portfolio.lucro_mes)}">
-            ${formatR(portfolio.lucro_mes)}
-          </div>
-          <div class="metric-sub">Semana: ${formatR(portfolio.lucro_semana)}</div>
+        <div style="margin-bottom:12px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px"><span class="ml">DRAWDOWN ATUAL</span><span style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--texto2)">${fP(e.pct_drawdown)} do limite · Máx: ${fR(e.drawdown_max)}</span></div>
+          <div class="bb"><div class="bf ${cd}" style="width:${p}%"></div></div>
+          <div style="display:flex;justify-content:space-between;margin-top:4px;font-family:'JetBrains Mono',monospace;font-size:10px"><span class="${p>70?'neg':p>40?'neu':'pos'}">Atual: ${fR(e.drawdown_atual)}</span><span style="color:var(--texto2)">Limite: ${fR(e.limite_dd)}</span></div>
         </div>
-        <div class="metric-box">
-          <div class="metric-label">DRAWDOWN TOTAL</div>
-          <div class="metric-value neutro">
-            ${formatR(portfolio.drawdown_total)}
-          </div>
-          <div class="metric-sub">Estratégias: ${estrategias.length}</div>
+        <div class="em">
+          <div class="mc"><div class="ml">TRADES</div><div class="mv xs">${e.total_trades}</div><div class="ms">${e.vitorias} vitórias</div></div>
+          <div class="mc"><div class="ml">ACERTO</div><div class="mv xs ${e.taxa_acerto>=50?'pos':'neu'}">${fP(e.taxa_acerto)}</div></div>
+          <div class="mc"><div class="ml">MAIOR LUCRO</div><div class="mv xs pos">${fR(e.maior_lucro)}</div></div>
+          <div class="mc"><div class="ml">MAIOR PERDA</div><div class="mv xs neg">${fR(e.maior_perda)}</div></div>
+        </div>
+        <div class="dr">
+          <span class="badge bv">✓ ${e.dias_positivos} dias +</span>
+          <span class="badge br">✗ ${e.dias_negativos} dias -</span>
+          <span class="badge ${e.alerta_dias_neg?'br':'by'}">${e.dias_neg_seguidos} neg. seguidos</span>
+          <span class="badge ${e.dias_estagnacao>=5?'by':'ba'}">Estag.: ${e.dias_estagnacao}d</span>
+        </div>
+        <div class="bw">
+          <div class="bi"><span>Meta Diária</span><span>${fP(e.pct_meta_diaria)}</span></div>
+          <div class="bb"><div class="bf ${e.pct_meta_diaria>=100?'fv':e.pct_meta_diaria>=50?'fa':'fy'}" style="width:${Math.min(e.pct_meta_diaria||0,100)}%"></div></div>
         </div>
       </div>
-      <div class="barra-container">
-        <div class="barra-label">
-          <span>Meta Mensal</span>
-          <span>${formatPct(portfolio.pct_meta_mensal)}</span>
-        </div>
-        <div class="barra-bg">
-          <div class="barra-fill ${corMeta(portfolio.pct_meta_mensal)}"
-               style="width: ${Math.min(portfolio.pct_meta_mensal||0, 100)}%"></div>
-        </div>
-      </div>
-      ${renderCorrelacao(portfolio.correlacao)}
+    </div>`;
+  }).join(''));
+}
+
+function rCorr(E){
+  if(E.length<2){set('c-matrix','<p style="color:var(--texto2)">Precisa de 2+ estratégias.</p>');return;}
+  function cv(a,b){const ta=a.dias_positivos+a.dias_negativos,tb=b.dias_positivos+b.dias_negativos;return 1-Math.abs((ta>0?a.dias_positivos/ta:.5)-(tb>0?b.dias_positivos/tb:.5))*2}
+  function cc(v){return v>.75?'ca':v>.4?'cb2':'cc'}
+  function ct(v){return v>.75?'Alta':v>.4?'Média':'Baixa'}
+  let h=`<table class="cm"><thead><tr><th>Magic</th>${E.map(e=>`<th>${e.magic}</th>`).join('')}</tr></thead><tbody>`;
+  E.forEach(a=>{h+=`<tr><td style="background:var(--bg3);color:var(--texto2);font-weight:600">${a.magic}</td>${E.map(b=>a.magic===b.magic?`<td class="cs">—</td>`:`<td class="${cc(cv(a,b))}">${ct(cv(a,b))}<br><span style="font-size:9px">${(cv(a,b)*100).toFixed(0)}%</span></td>`).join('')}</tr>`;});
+  h+='</tbody></table>';
+  set('c-matrix',h);
+  let pares=[],altaC=[];
+  for(let i=0;i<E.length;i++)for(let j=i+1;j<E.length;j++){const v=cv(E[i],E[j]);pares.push({a:E[i].magic,b:E[j].magic,v});if(v>.75)altaC.push({a:E[i].magic,b:E[j].magic,v});}
+  const rduplo=altaC.reduce((s,p)=>{const ea=E.find(e=>e.magic===p.a),eb=E.find(e=>e.magic===p.b);return s+(ea?.drawdown_atual||0)+(eb?.drawdown_atual||0);},0);
+  set('c-analise',`
+    <div class="g3" style="margin-bottom:12px">
+      <div class="mc"><div class="ml">PARES ANALISADOS</div><div class="mv sm">${pares.length}</div></div>
+      <div class="mc"><div class="ml">ALTA CORRELAÇÃO</div><div class="mv sm ${altaC.length>0?'neg':'pos'}">${altaC.length}</div><div class="ms">${altaC.length>0?'Risco duplicado':'Diversificado'}</div></div>
+      <div class="mc"><div class="ml">RISCO CONCENTRADO</div><div class="mv sm ${rduplo>500?'neg':'pos'}">${fR(rduplo)}</div></div>
     </div>
-  `;
-
-  // ── ESTRATÉGIAS ──
-  estrategias.forEach(est => {
-    c.innerHTML += renderEstrategia(est);
-  });
+    ${altaC.length>0?`<div style="padding:10px;background:var(--resc);border:1px solid var(--verm);border-radius:8px"><div style="color:var(--verm);font-weight:600;margin-bottom:6px;font-size:12px">⚠ Pares correlacionados:</div>${altaC.map(p=>`<div style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--texto2)">Magic ${p.a} ↔ Magic ${p.b} — ${(p.v*100).toFixed(0)}%</div>`).join('')}</div>`:`<div style="padding:10px;background:var(--vesc);border:1px solid var(--verde);border-radius:8px"><div style="color:var(--verde);font-size:12px">✓ Portfólio bem diversificado.</div></div>`}
+  `);
 }
 
-function renderCorrelacao(corr) {
-  if (!corr) return '';
-  let cls = 'corr-baixa', icon = '✓';
-  if (corr.includes('Média')) { cls = 'corr-media'; icon = '~'; }
-  if (corr.includes('Alta'))  { cls = 'corr-alta';  icon = '⚠'; }
-  return `<div class="correlacao-badge ${cls}">${icon} ${corr}</div>`;
-}
-
-function renderEstrategia(est) {
-  const emAlerta = est.alerta_dd || est.alerta_dias_neg;
-  const pctDD = Math.min(est.pct_drawdown || 0, 100);
-  const corDD = pctDD > 70 ? 'verm' : pctDD > 40 ? 'amar' : 'verde';
-
-  return `
-    <div class="card-estrategia ${emAlerta ? 'alerta' : ''}">
-      <div class="card-est-header">
-        <div class="card-est-nome">#${est.magic} · ${est.nome}</div>
-        ${emAlerta ? '<div class="badge-alerta">⚠ ALERTA</div>' : ''}
-      </div>
-      <div class="card-est-body">
-
-        <div class="est-grid-top">
-          <div class="mini-metric">
-            <div class="metric-label">RESULTADO ACUM.</div>
-            <div class="metric-value ${valorCor(est.lucro_total)}">${formatR(est.lucro_total)}</div>
-          </div>
-          <div class="mini-metric">
-            <div class="metric-label">HOJE</div>
-            <div class="metric-value ${valorCor(est.lucro_hoje)}">${formatR(est.lucro_hoje)}</div>
-          </div>
-          <div class="mini-metric">
-            <div class="metric-label">MÊS</div>
-            <div class="metric-value ${valorCor(est.lucro_mes)}">${formatR(est.lucro_mes)}</div>
-          </div>
-        </div>
-
-        <div class="dd-section">
-          <div class="dd-header">
-            <span class="metric-label">DRAWDOWN ATUAL</span>
-            <span class="dd-pct">${formatPct(est.pct_drawdown)} do limite</span>
-          </div>
-          <div class="barra-bg" style="margin-bottom:6px">
-            <div class="barra-fill ${corDD}" style="width:${pctDD}%"></div>
-          </div>
-          <div style="display:flex;justify-content:space-between">
-            <span class="dd-valor" style="color:var(--${corDD === 'verde' ? 'verde' : corDD === 'amar' ? 'amar' : 'verm'})">
-              Atual: ${formatR(est.drawdown_atual)}
-            </span>
-            <span class="dd-valor" style="color:var(--texto2)">
-              Máx: ${formatR(est.drawdown_max)} · Limite: ${formatR(est.limite_dd)}
-            </span>
-          </div>
-        </div>
-
-        <div class="est-grid-bot">
-          <div class="mini-metric">
-            <div class="metric-label">TRADES</div>
-            <div class="metric-value">${est.total_trades || 0}</div>
-          </div>
-          <div class="mini-metric">
-            <div class="metric-label">ACERTO</div>
-            <div class="metric-value ${est.taxa_acerto >= 50 ? 'positivo' : 'neutro'}">
-              ${formatPct(est.taxa_acerto)}
-            </div>
-          </div>
-          <div class="mini-metric">
-            <div class="metric-label">EXPECT.</div>
-            <div class="metric-value ${valorCor(est.expectativa)}">${formatR(est.expectativa)}</div>
-          </div>
-          <div class="mini-metric">
-            <div class="metric-label">MÉD. DIÁRIA</div>
-            <div class="metric-value ${valorCor(est.media_diaria)}">${formatR(est.media_diaria)}</div>
-          </div>
-        </div>
-
-        <div class="dias-row">
-          <span class="dia-chip chip-pos">✓ ${est.dias_positivos || 0} dias +</span>
-          <span class="dia-chip chip-neg">✗ ${est.dias_negativos || 0} dias -</span>
-          <span class="dia-chip ${est.alerta_dias_neg ? 'chip-warn' : 'chip-neu'}">
-            ${est.dias_neg_seguidos || 0} neg. seguidos
-          </span>
-          <span class="dia-chip ${(est.dias_estagnacao||0) >= 5 ? 'chip-warn' : 'chip-neu'}">
-            Estag.: ${est.dias_estagnacao || 0} dias
-          </span>
-        </div>
-
-        <div class="barra-container">
-          <div class="barra-label">
-            <span>Meta Diária</span>
-            <span>${formatPct(est.pct_meta_diaria)}</span>
-          </div>
-          <div class="barra-bg">
-            <div class="barra-fill ${corMeta(est.pct_meta_diaria)}"
-                 style="width:${Math.min(est.pct_meta_diaria||0,100)}%"></div>
-          </div>
-        </div>
-
-      </div>
-    </div>
-  `;
-}
-
-// ─────────────────────────────────────────
-// HELPERS
-// ─────────────────────────────────────────
-function formatR(v) {
-  if (v === undefined || v === null) return 'R$ —';
-  const abs = Math.abs(v).toFixed(2)
-    .replace('.', ',')
-    .replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-  return (v >= 0 ? 'R$ +' : 'R$ -') + abs;
-}
-
-function formatPct(v) {
-  if (v === undefined || v === null) return '—';
-  return (v).toFixed(1) + '%';
-}
-
-function valorCor(v) {
-  if (!v && v !== 0) return '';
-  return v >= 0 ? 'positivo' : 'negativo';
-}
-
-function corMeta(pct) {
-  if (!pct) return 'amar';
-  return pct >= 100 ? 'verde' : pct >= 50 ? '' : 'amar';
-}
-
-// ─────────────────────────────────────────
-// INICIA
-// ─────────────────────────────────────────
-carregarDados();
-setInterval(carregarDados, INTERVALO);
-</script>
-</body>
-</html>
+function rRank(E){
+  function rh(arr,campo,cor){return arr.map((e,i)=>`<div class="rr"><div class="rp ${i===0?'r1':i===1?'r2':i===2?'r3':''}">${i+1}</div><div class="ri"><div class="rn">Magic ${e.magic} · ${e.nome}</div><div class="rs">${e.total_trades} trades · ${fP(e.taxa_acerto)} acerto</div></div><div class="rv ${cor(e)}">${campo(e)}</div></div>`).join('')}
+  set('r-acum',rh([...E].sort((a,b)=>b.lucro_total-a.lucro_total),e=>fR(e.lucro_total),e=>vc(e.lucro_total)));
+  set('r-mes', rh([...E].sort((a,b)=>b.lucro_mes-a.lucro_mes),e=>fR(e.lucro_mes),e=>vc(e.lucro_mes)));
+  set('r-ac',  rh([...E].sort((a,b)=>b.taxa_acerto-a.taxa_acerto),e=>fP(e.taxa_acerto),e=>e.taxa_acerto>=50?'pos':'neu'));
+  set('r-dd',  rh([...E].sort((a,b)=>a.drawdown_atual-b.drawdown_atual),e=>fR(e.drawdown_atual),e=>e.drawdown_atual<e.limite_dd*.5?'pos':'neu'));
+  const al=E.filter(e=>e.alerta_dd||e.alerta_dias_neg);
+  set('r-al',al.length===0?
