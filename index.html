@@ -142,6 +142,120 @@ function tab(n,el){
 
 async function load(){
   try{
+    const r=await fetch(URL,{headers:{'X-Master-Key':KEY,'X-Bin-Meta':'false'}});
+    if(!r.ok) throw 0;
+    const d=(await r.json()).record;
+    document.getElementById('loading').style.display='none';
+    document.querySelectorAll('.tc').forEach(t=>{if(t.classList.contains('active'))t.style.display='block'});
+    document.getElementById('dot').className='dot on';
+    document.getElementById('ultima').textContent=new Date().toLocaleTimeString('pt-BR');
+    render(d);
+  }catch{
+    document.getElementById('dot').className='dot off';
+    document.getElementById('ultima').textContent='Offline';
+    document.getElementById('loading').innerHTML='<p style="color:var(--verm)">⚠ MT5 offline</p><p style="color:var(--texto2);font-size:11px">Verifique o EA no MT5</p>';
+  }
+}
+
+function render(d){
+  const E=d.estrategias||[];
+  const P=d.portfolio||{};
+  rPort(P,E,d);
+  rEst(E);
+  rCorr(E);
+  rRank(E);
+}
+
+function rPort(P,E,d){
+  const nAl=E.filter(e=>e.alerta_dd||e.alerta_dias_neg).length;
+  set('p-main',`
+    <div class="card"><div class="cb"><div class="ml">RESULTADO ACUMULADO</div><div class="mv ${vc(P.lucro_total)}">${fR(P.lucro_total)}</div><div class="ms">Portfólio completo</div></div></div>
+    <div class="card"><div class="cb"><div class="ml">DRAWDOWN TOTAL</div><div class="mv ${P.drawdown_total>1000?'neg':'neu'}">${fR(P.drawdown_total)}</div><div class="ms">Soma dos drawdowns ativos</div></div></div>
+    <div class="card"><div class="cb"><div class="ml">ESTRATÉGIAS</div><div class="mv">${E.length}</div><div class="ms" style="color:${nAl>0?'var(--verm)':'var(--verde)'}">${nAl} em alerta</div></div></div>
+  `);
+  set('p-per',`
+    <div class="card"><div class="cb"><div class="ml">HOJE</div><div class="mv sm ${vc(P.lucro_hoje)}">${fR(P.lucro_hoje)}</div></div></div>
+    <div class="card"><div class="cb"><div class="ml">SEMANA</div><div class="mv sm ${vc(P.lucro_semana)}">${fR(P.lucro_semana)}</div></div></div>
+    <div class="card"><div class="cb"><div class="ml">MÊS</div><div class="mv sm ${vc(P.lucro_mes)}">${fR(P.lucro_mes)}</div></div></div>
+    <div class="card"><div class="cb"><div class="ml">ATUALIZADO</div><div class="mv sm azc" style="font-size:11px">${d.atualizado||'—'}</div></div></div>
+  `);
+  const p=Math.min(P.pct_meta_mensal||0,100);
+  const cf=p>=100?'fv':p>=50?'fa':'fy';
+  set('p-meta',`<div class="card"><div class="ch"><span class="ct">Meta Mensal</span><span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--${p>=100?'verde':p>=50?'azul':'amar'})">${fP(P.pct_meta_mensal)}</span></div><div class="cb"><div class="bw"><div class="bi"><span>${fR(P.lucro_mes)} alcançado</span><span>Meta: R$ 800,00</span></div><div class="bb"><div class="bf ${cf}" style="width:${p}%"></div></div></div></div></div>`);
+  set('p-count',`${E.length} estratégia${E.length!==1?'s':''}`);
+  set('p-list',E.map(e=>`<div class="rr"><div style="width:8px;height:8px;border-radius:50%;background:${e.alerta_dd||e.alerta_dias_neg?'var(--verm)':e.lucro_total>=0?'var(--verde)':'var(--amar)'}"></div><div class="ri"><div class="rn">Magic ${e.magic} · ${e.nome}</div><div class="rs">${e.total_trades} trades · ${fP(e.taxa_acerto)} acerto · DD: ${fR(e.drawdown_atual)}</div></div><div class="rv ${vc(e.lucro_total)}">${fR(e.lucro_total)}</div></div>`).join(''));
+}
+
+function rEst(E){
+  set('e-cards',E.map(e=>{
+    const al=e.alerta_dd||e.alerta_dias_neg;
+    const p=Math.min(e.pct_drawdown||0,100);
+    const cd=p>70?'fr':p>40?'fy':'fv';
+    return `<div class="ec ${al?'al':''}">
+      <div class="eh"><div class="en">#${e.magic} · ${e.nome}</div><div style="display:flex;align-items:center;gap:8px">${al?'<span class="abt">⚠ ALERTA</span>':''}<span class="badge ${e.lucro_total>=0?'bv':'br'}">${fR(e.lucro_total)}</span></div></div>
+      <div class="eb">
+        <div class="et">
+          <div class="mc"><div class="ml">RESULTADO ACUM.</div><div class="mv sm ${vc(e.lucro_total)}">${fR(e.lucro_total)}</div><div class="ms">Hoje: <span class="${vc(e.lucro_hoje)}">${fR(e.lucro_hoje)}</span></div></div>
+          <div class="mc"><div class="ml">MÊS ATUAL</div><div class="mv sm ${vc(e.lucro_mes)}">${fR(e.lucro_mes)}</div><div class="ms">Semana: <span class="${vc(e.lucro_semana)}">${fR(e.lucro_semana)}</span></div></div>
+          <div class="mc"><div class="ml">MÉDIA DIÁRIA</div><div class="mv sm ${vc(e.media_diaria)}">${fR(e.media_diaria)}</div><div class="ms">Expect/trade: <span class="${vc(e.expectativa)}">${fR(e.expectativa)}</span></div></div>
+        </div>
+        <div style="margin-bottom:12px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px"><span class="ml">DRAWDOWN ATUAL</span><span style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--texto2)">${fP(e.pct_drawdown)} do limite · Máx: ${fR(e.drawdown_max)}</span></div>
+          <div class="bb"><div class="bf ${cd}" style="width:${p}%"></div></div>
+          <div style="display:flex;justify-content:space-between;margin-top:4px;font-family:'JetBrains Mono',monospace;font-size:10px"><span class="${p>70?'neg':p>40?'neu':'pos'}">Atual: ${fR(e.drawdown_atual)}</span><span style="color:var(--texto2)">Limite: ${fR(e.limite_dd)}</span></div>
+        </div>
+        <div class="em">
+          <div class="mc"><div class="ml">TRADES</div><div class="mv xs">${e.total_trades}</div><div class="ms">${e.vitorias} vitórias</div></div>
+          <div class="mc"><div class="ml">ACERTO</div><div class="mv xs ${e.taxa_acerto>=50?'pos':'neu'}">${fP(e.taxa_acerto)}</div></div>
+          <div class="mc"><div class="ml">MAIOR LUCRO</div><div class="mv xs pos">${fR(e.maior_lucro)}</div></div>
+          <div class="mc"><div class="ml">MAIOR PERDA</div><div class="mv xs neg">${fR(e.maior_perda)}</div></div>
+        </div>
+        <div class="dr">
+          <span class="badge bv">✓ ${e.dias_positivos} dias +</span>
+          <span class="badge br">✗ ${e.dias_negativos} dias -</span>
+          <span class="badge ${e.alerta_dias_neg?'br':'by'}">${e.dias_neg_seguidos} neg. seguidos</span>
+          <span class="badge ${e.dias_estagnacao>=5?'by':'ba'}">Estag.: ${e.dias_estagnacao}d</span>
+        </div>
+        <div class="bw">
+          <div class="bi"><span>Meta Diária</span><span>${fP(e.pct_meta_diaria)}</span></div>
+          <div class="bb"><div class="bf ${e.pct_meta_diaria>=100?'fv':e.pct_meta_diaria>=50?'fa':'fy'}" style="width:${Math.min(e.pct_meta_diaria||0,100)}%"></div></div>
+        </div>
+      </div>
+    </div>`;
+  }).join(''));
+}
+
+function rCorr(E){
+  if(E.length<2){set('c-matrix','<p style="color:var(--texto2)">Precisa de 2+ estratégias.</p>');return;}
+  function cv(a,b){const ta=a.dias_positivos+a.dias_negativos,tb=b.dias_positivos+b.dias_negativos;return 1-Math.abs((ta>0?a.dias_positivos/ta:.5)-(tb>0?b.dias_positivos/tb:.5))*2}
+  function cc(v){return v>.75?'ca':v>.4?'cb2':'cc'}
+  function ct(v){return v>.75?'Alta':v>.4?'Média':'Baixa'}
+  let h=`<table class="cm"><thead><tr><th>Magic</th>${E.map(e=>`<th>${e.magic}</th>`).join('')}</tr></thead><tbody>`;
+  E.forEach(a=>{h+=`<tr><td style="background:var(--bg3);color:var(--texto2);font-weight:600">${a.magic}</td>${E.map(b=>a.magic===b.magic?`<td class="cs">—</td>`:`<td class="${cc(cv(a,b))}">${ct(cv(a,b))}<br><span style="font-size:9px">${(cv(a,b)*100).toFixed(0)}%</span></td>`).join('')}</tr>`;});
+  h+='</tbody></table>';
+  set('c-matrix',h);
+  let pares=[],altaC=[];
+  for(let i=0;i<E.length;i++)for(let j=i+1;j<E.length;j++){const v=cv(E[i],E[j]);pares.push({a:E[i].magic,b:E[j].magic,v});if(v>.75)altaC.push({a:E[i].magic,b:E[j].magic,v});}
+  const rduplo=altaC.reduce((s,p)=>{const ea=E.find(e=>e.magic===p.a),eb=E.find(e=>e.magic===p.b);return s+(ea?.drawdown_atual||0)+(eb?.drawdown_atual||0);},0);
+  set('c-analise',`
+    <div class="g3" style="margin-bottom:12px">
+      <div class="mc"><div class="ml">PARES ANALISADOS</div><div class="mv sm">${pares.length}</div></div>
+      <div class="mc"><div class="ml">ALTA CORRELAÇÃO</div><div class="mv sm ${altaC.length>0?'neg':'pos'}">${altaC.length}</div><div class="ms">${altaC.length>0?'Risco duplicado':'Diversificado'}</div></div>
+      <div class="mc"><div class="ml">RISCO CONCENTRADO</div><div class="mv sm ${rduplo>500?'neg':'pos'}">${fR(rduplo)}</div></div>
+    </div>
+    ${altaC.length>0?`<div style="padding:10px;background:var(--resc);border:1px solid var(--verm);border-radius:8px"><div style="color:var(--verm);font-weight:600;margin-bottom:6px;font-size:12px">⚠ Pares correlacionados:</div>${altaC.map(p=>`<div style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--texto2)">Magic ${p.a} ↔ Magic ${p.b} — ${(p.v*100).toFixed(0)}%</div>`).join('')}</div>`:`<div style="padding:10px;background:var(--vesc);border:1px solid var(--verde);border-radius:8px"><div style="color:var(--verde);font-size:12px">✓ Portfólio bem diversificado.</div></div>`}
+  `);
+}
+
+function rRank(E){
+  function rh(arr,campo,cor){return arr.map((e,i)=>`<div class="rr"><div class="rp ${i===0?'r1':i===1?'r2':i===2?'r3':''}">${i+1}</div><div class="ri"><div class="rn">Magic ${e.magic} · ${e.nome}</div><div class="rs">${e.total_trades} trades · ${fP(e.taxa_acerto)} acerto</div></div><div class="rv ${cor(e)}">${campo(e)}</div></div>`).join('')}
+  set('r-acum',rh([...E].sort((a,b)=>b.lucro_total-a.lucro_total),e=>fR(e.lucro_total),e=>vc(e.lucro_total)));
+  set('r-mes', rh([...E].sort((a,b)=>b.lucro_mes-a.lucro_mes),e=>fR(e.lucro_mes),e=>vc(e.lucro_mes)));
+  set('r-ac',  rh([...E].sort((a,b)=>b.taxa_acerto-a.taxa_acerto),e=>fP(e.taxa_acerto),e=>e.taxa_acerto>=50?'pos':'neu'));
+  set('r-dd',  rh([...E].sort((a,b)=>a.drawdown_atual-b.drawdown_atual),e=>fR(e.drawdown_atual),e=>e.drawdown_atual<e.limite_dd*.5?'pos':'neu'));
+  const al=E.filter(e=>e.alerta_dd||e.alerta_dias_neg);
+  set(async function load(){
+  try{
     const r=await fetch(URL,{headers:{'X-Master-Key':KEY}});
     if(!r.ok) throw 0;
     const d=(await r.json()).record;
